@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Emotion Timeline</title>
+    <script src="chart.min.js"></script>
+</head>
+<body>
+
+<h2>Emotion Timeline with Micro-Expressions</h2>
+<canvas id="chart"></canvas>
+
+<script>
+fetch('./emotion_timeline_output.json')
+.then(res => res.json())
+.then(data => {
+
+    const labels = data.timeline.map(t => t.time);
+
+    const emotions = ["angry","disgust","fear","happy","sad","surprise","neutral"];
+
+    const datasets = emotions.map(e => ({
+        label: e,
+        data: data.timeline.map(t => t.emotions[e]),
+        fill: true
+    }));
+
+    // 🔥 MICRO-EXPRESSION MARKER PLUGIN
+    const markerPlugin = {
+        id: 'markerPlugin',
+        afterDraw: (chart) => {
+            const ctx = chart.ctx;
+            const xAxis = chart.scales.x;
+
+            data.micro_expressions.forEach(event => {
+                const x = xAxis.getPixelForValue(event.time);
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.setLineDash([5,5]);
+                ctx.moveTo(x, chart.chartArea.top);
+                ctx.lineTo(x, chart.chartArea.bottom);
+                ctx.strokeStyle = 'red';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.restore();
+            });
+        }
+    };
+
+    new Chart(document.getElementById('chart'), {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Emotion Timeline with Micro-Expressions'
+                }
+            }
+        },
+        plugins: [markerPlugin]
+    });
+
+});
+</script>
+
+</body>
+</html>
